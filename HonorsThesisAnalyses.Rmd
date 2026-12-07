@@ -1,0 +1,173 @@
+---
+title: "Honors Thesis Analyses"
+author: "Elliot Sprain"
+date: "2026-12-07"
+output: html_document
+---
+
+## Loading data
+```{r}
+sesinvdata <- read.csv("SprainSESInvolvement.csv")
+library(tidyverse)
+library(dplyr)
+library(ggplot2)
+library(table1)
+library(gtsummary)
+library(apaTables)
+library(jtools)
+```
+
+#Correlations between independent variables in the composite
+
+```{r}
+medu_itn_cont <-lm(formula = itn_c ~ medu_cont_c, data=sesinvdata) 
+comp_medu <-lm(formula = composite ~ medu_cont_c, data=sesinvdata) 
+comp_itn <-lm(formula = composite ~ itn_c, data=sesinvdata) 
+
+summary(medu_itn_cont)
+summary(comp_medu)
+summary(comp_itn)
+```
+
+
+#Counting Sample Sizes
+```{r}
+ncount1 <- sesinvdata %>% group_by(reverseyr15involvement) %>% summarise(count = n())
+```
+
+```{r}
+ncount2a <- sesinvdata %>% group_by(reverseipvscore) %>% summarise(count = n())
+ncount2b <- sesinvdata %>% group_by(reverserelationshipquality) %>% summarise(count = n())
+```
+
+```{r}
+ncount3a <- sesinvdata %>% group_by(parenttogether*reverseyr15involvement) %>% summarise(count = n())
+ncount3b <- sesinvdata %>% group_by(parenttogether*reverseipvscore) %>% summarise(count = n())
+ncount3c <- sesinvdata %>% group_by(parenttogether*reverserelationshipquality) %>% summarise(count = n())
+```
+
+##Research Question 1 -  How does SES predict intimate relationship involvement in adolescents?
+
+
+#Regression on data
+
+```{r}
+comp_current <- lm(formula = reverseyr15involvement ~ composite, data = sesinvdata)
+summary(comp_current)
+
+comp_current_cov <- lm(formula = reverseyr15involvement ~ composite + whitecompare + hisplatcompare + othercompare + multicompare + demosex + demoage + parenttogether, data = sesinvdata)
+summary(comp_current_cov)
+```
+
+##Research Question 2 - Among those who are in intimate relationships, is SES predictive of intimate relationship violence and relationship satisfaction?
+
+
+#Regression on data
+```{r}
+comp_ipv <- lm(formula = reverseipvscore ~ composite, data = sesinvdata)
+comp_qual <- lm(formula = reverserelationshipquality ~ composite, data = sesinvdata)
+ipv_qual <- lm(formula = reverseipvscore ~ reverserelationshipquality, data = sesinvdata)
+
+summary(comp_ipv)
+summary(comp_qual)
+summary(ipv_qual) #Intimate partner violence association with relationship quality
+```
+
+#RQ2 Covariates
+
+```{r}
+comp_ipv_cov <- lm(formula = reverseipvscore ~ composite + whitecompare + hisplatcompare + othercompare + multicompare + demosex + demoage + parenttogether, data = sesinvdata)
+comp_qual_cov <- lm(formula = reverserelationshipquality ~ composite + whitecompare + hisplatcompare + othercompare + multicompare + demosex + demoage + parenttogether, data = sesinvdata)
+
+summary(comp_ipv_cov)
+summary(comp_qual_cov)
+```
+
+#What does the nonsignificance mean? 
+
+
+##Research Question 3 - How does parent’s marital status moderate these relationships?
+
+
+#Moderator regressions
+
+```{r}
+comp_current_cohab <- lm(formula = reverseyr15involvement ~ composite*parenttogether, data = sesinvdata)
+
+comp_ipv_cohab <- lm(formula = reverseipvscore ~ composite*parenttogether, data = sesinvdata)
+comp_qual_cohab <-lm(formula = reverserelationshipquality ~ composite*parenttogether, data = sesinvdata)
+
+
+summary(comp_current_cohab)
+summary(comp_ipv_cohab)
+summary(comp_qual_cohab)
+
+comp_current_cohab_cov <- lm(formula = reverseyr15involvement ~ composite*parenttogether + whitecompare + hisplatcompare + othercompare + multicompare + demosex + demoage, data = sesinvdata)
+
+comp_ipv_cohab_cov <- lm(formula = reverseipvscore ~ composite*parenttogether + whitecompare + hisplatcompare + othercompare + multicompare + demosex + demoage, data = sesinvdata)
+comp_qual_cohab_cov <-lm(formula = reverserelationshipquality ~ composite*parenttogether + whitecompare + hisplatcompare + othercompare + multicompare + demosex + demoage, data = sesinvdata)
+
+summary(comp_current_cohab_cov)
+summary(comp_ipv_cohab_cov)
+summary(comp_qual_cohab_cov)
+```
+
+
+#Simple Slope Analysis 
+```{r}
+xx <- c(-0.0233,0.0233)   #  <-- change to alter plot dims
+yy <- c(1.1632,1.3239)   #  <-- change to alter plot dims
+leg <- c(-0.0233,1.1833)   #  <-- change to alter legend location
+x <- c(-0.0233,0.0233)   #  <-- x-coords for lines
+y1 <- c(1.19,1.1908)
+y2 <- c(1.3214,1.3239)
+plot(xx,yy,type='n',font=2,font.lab=2,xlab='X',ylab='Y',main='MLR 2-Way Interaction Plot')
+lines(x,y1,lwd=3,lty=1,col=1)
+lines(x,y2,lwd=3,lty=5,col=2)
+points(x,y1,col=1,pch=16)
+points(x,y2,col=1,pch=16)
+legend(leg[1],leg[2],legend=c('CVz1(1)','CVz1(2)'),lwd=c(3,3),lty=c(1,5),col=c(1,2))
+```
+
+
+
+#Table 
+```{r}
+
+#Tables
+descriptivestable <- sesinvdata %>%
+  select(demoedu, demoage, boygirl, demoethrace2) %>% # Select only your Y and X variables
+  tbl_summary(
+    missing = "no",
+    statistic = list(
+      all_continuous() ~ "{mean} ({sd})", # Show Mean and SD for continuous vars
+      all_categorical() ~ "{n} ({p}%)"    # Show counts and percentages for categorical vars
+    ),
+    digits = all_continuous() ~ 2,        # Round to 2 decimal places
+    label = list(
+      demoedu  ~ "Mother's Education",
+      demoage   ~ "Age",
+      boygirl   ~ "Sex",
+      demoethrace2 ~ "Race"
+    )
+  ) %>%
+  modify_header(label = "**Variable Category**") %>%
+  modify_caption("**Table 1: Descriptive Statistics**")
+print(descriptivestable)
+```
+
+#Graphs 
+```{r}
+ggplot(data=sesinvdata, aes(composite, reverseyr15involvement)) +
+  geom_smooth(method="lm") +
+  theme_apa() +
+  labs(x="SES Composite Score", y="Involved in a relationship (year 15)", title="Relationship between SES and relationship involvement")
+ggplot(data=sesinvdata, aes(composite, reverserelationshipquality)) +
+  geom_smooth(method="lm") +
+  theme_apa() +
+  labs(x="SES Composite Score", y="Relationship Quality", title="SES Composite and relationship quality")
+ggplot(data=sesinvdata, aes(composite, reverseipvscore)) +
+  geom_smooth(method="lm") +
+  theme_apa() +
+  labs(x="SES Composite Score", y="IPV Score", title="SES Composite and intimate partner violence")
+```
